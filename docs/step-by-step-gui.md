@@ -26,7 +26,7 @@ Use this when you build or review in the web UI. The CLI equivalents are in [`..
 | p2-srv | 192.168.50.0/24 | 10.20.0.0/21 |
 | p2-gp | 192.168.50.0/24 | 10.99.1.0/24 |
 
-   For each selector: **Advanced** → AES256/SHA256, **Enable PFS** with DH 14, Key Lifetime **27000** s, **Auto-negotiate** ✔.
+   For each selector: **Advanced** → AES256/SHA256, **Enable PFS** with DH 14, Key Lifetime **3600** s (match the Palo Alto IPsec crypto profile), **Auto-negotiate** ✔.
 8. **OK.** The tunnel shows as down until the HQ side is built.
 
 ### A3. Routes
