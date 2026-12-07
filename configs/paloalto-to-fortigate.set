@@ -1,0 +1,44 @@
+# Palo Alto (SITE-A) -> FortiGate (SITE-B)
+# Sanitized PAN-OS `set` commands (configure mode). Replace <...>. Commit when done.
+
+# --- Crypto profiles (must match FortiGate phase1/phase2) ---
+set network ike crypto-profiles ike-crypto-profiles IKE-AES256-SHA256-DH14 encryption aes-256-cbc
+set network ike crypto-profiles ike-crypto-profiles IKE-AES256-SHA256-DH14 hash sha256
+set network ike crypto-profiles ike-crypto-profiles IKE-AES256-SHA256-DH14 dh-group group14
+set network ike crypto-profiles ike-crypto-profiles IKE-AES256-SHA256-DH14 lifetime hours 8
+
+set network ike crypto-profiles ipsec-crypto-profiles IPSEC-AES256-SHA256-DH14 esp encryption aes-256-cbc
+set network ike crypto-profiles ipsec-crypto-profiles IPSEC-AES256-SHA256-DH14 esp authentication sha256
+set network ike crypto-profiles ipsec-crypto-profiles IPSEC-AES256-SHA256-DH14 dh-group group14
+set network ike crypto-profiles ipsec-crypto-profiles IPSEC-AES256-SHA256-DH14 lifetime hours 1
+
+# --- Tunnel interface (unique number; don't reuse an existing one) ---
+set network interface tunnel units tunnel.20 comment "to SITE-B"
+set zone VPN network layer3 tunnel.20
+set network virtual-router default interface tunnel.20
+
+# --- IKE gateway ---
+set network ike gateway GW-SITE-B protocol version ikev2
+set network ike gateway GW-SITE-B protocol ikev2 ike-crypto-profile IKE-AES256-SHA256-DH14
+set network ike gateway GW-SITE-B authentication pre-shared-key key <PSK_FROM_VAULT>
+set network ike gateway GW-SITE-B local-address interface ethernet1/1
+set network ike gateway GW-SITE-B peer-address ip <SITE_B_WAN_IP>
+
+# --- IPsec tunnel + proxy-IDs (mirror the FortiGate phase2 pairs exactly) ---
+set network tunnel ipsec TUN-SITE-B tunnel-interface tunnel.20
+set network tunnel ipsec TUN-SITE-B auto-key ike-gateway GW-SITE-B
+set network tunnel ipsec TUN-SITE-B auto-key ipsec-crypto-profile IPSEC-AES256-SHA256-DH14
+set network tunnel ipsec TUN-SITE-B auto-key proxy-id PID-LAN local 10.10.0.0/24 remote 192.168.50.0/24 protocol any
+set network tunnel ipsec TUN-SITE-B auto-key proxy-id PID-SRV local 10.20.0.0/21 remote 192.168.50.0/24 protocol any
+set network tunnel ipsec TUN-SITE-B auto-key proxy-id PID-GP  local 10.99.1.0/24  remote 192.168.50.0/24 protocol any
+
+# --- Route ---
+set network virtual-router default routing-table ip static-route SITE-B-LAN destination 192.168.50.0/24 interface tunnel.20
+
+# --- Security policies ---
+set rulebase security rules "Trust-to-SITE-B" from Trust to VPN source any destination 192.168.50.0/24 application any service application-default action allow
+set rulebase security rules "SITE-B-to-Trust" from VPN to Trust source 192.168.50.0/24 destination any application any service application-default action allow
+set rulebase security rules "GP-to-SITE-B"    from GP-Zone to VPN source 10.99.1.0/24 destination 192.168.50.0/24 application any service application-default action allow
+
+# --- GlobalProtect split tunnel: add if not already covered by a supernet ---
+# Network > GlobalProtect > Gateways > <gw> > Agent > Client Settings > Split Tunnel > Access Route: 192.168.50.0/24

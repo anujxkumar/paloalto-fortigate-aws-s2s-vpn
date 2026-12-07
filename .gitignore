@@ -1,0 +1,10 @@
+# Never commit real exports, logs or secrets
+running-config*.xml
+*.conf.bak
+*backup*.conf
+*.pfx
+*.pem
+*.key
+*secret*
+.env
+*.log

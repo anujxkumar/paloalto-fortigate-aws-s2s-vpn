@@ -1,0 +1,10 @@
+# Palo Alto: paste in operational mode before AND after the change; save the output with the change record.
+set cli pager off
+show system info
+show vpn ike-sa
+show vpn ipsec-sa
+show vpn flow
+show routing route
+show running security-policy
+show config running xpath devices/entry/network/ike
+show config running xpath devices/entry/network/tunnel

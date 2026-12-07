@@ -1,0 +1,4 @@
+Tunnel,Side,Device,Public IP,Tunnel interface,Tunnel IP,Local subnets,Remote subnets,IKE version,P1 encryption,P1 hash,P1 DH,P1 lifetime (s),P2 encryption,P2 hash,PFS group,P2 lifetime (s),Routing,BGP ASN,PSK location
+SITE-A<->SITE-B,A,Palo Alto,203.0.113.10,tunnel.20,,10.10.0.0/24; 10.20.0.0/21; 10.99.1.0/24,192.168.50.0/24,IKEv2,AES256,SHA256,14,28800,AES256,SHA256,14,3600,Static,,Vault: vpn/site-a-site-b
+SITE-A<->SITE-B,B,FortiGate,198.51.100.20,VPN-SITE-A,,192.168.50.0/24,10.10.0.0/24; 10.20.0.0/21; 10.99.1.0/24,IKEv2,AES256,SHA256,14,28800,AES256,SHA256,14,3600,Static,,Vault: vpn/site-a-site-b
+SITE-B<->AWS-T1,B,FortiGate,198.51.100.20,AWS-T1,169.254.10.2/30,0.0.0.0/0,0.0.0.0/0,IKEv2,AES128,SHA1,2,28800,AES128,SHA1,2,3600,BGP,65010,Vault: vpn/site-b-aws-t1

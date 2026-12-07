@@ -1,0 +1,10 @@
+# FortiGate: paste into the CLI before AND after the change; save the output with the change record.
+get system status
+show vpn ipsec phase1-interface
+show vpn ipsec phase2-interface
+get vpn ipsec tunnel summary
+diagnose vpn tunnel list
+get router info routing-table all
+get router info bgp summary
+show firewall policy
+show router static
