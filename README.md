@@ -8,6 +8,18 @@ Config templates in this folder:
 - [`paloalto-to-fortigate.set`](configs/paloalto-to-fortigate.set): Palo Alto side, as `set` commands
 - [`fortigate-to-aws-bgp.conf`](configs/fortigate-to-aws-bgp.conf): two AWS tunnels with BGP
 
+## Contents
+- [Repository contents](#repository-contents)
+- [1. Overview & scope](#1-overview--scope)
+- [2. Review / discovery](#2-review--discovery)
+- [3. Planning](#3-planning)
+- [4. Deployment / configuration](#4-deployment--configuration)
+- [5. Validation & testing](#5-validation--testing)
+- [6. Rollback](#6-rollback)
+- [7. Findings & exceptions](#7-findings--exceptions)
+- [8. Lessons learned](#8-lessons-learned)
+- [References](#references)
+
 ## Repository contents
 | Path | What it is |
 |---|---|
@@ -15,8 +27,8 @@ Config templates in this folder:
 | [`docs/step-by-step-gui.md`](docs/step-by-step-gui.md) | Click-by-click build in the FortiGate GUI, Palo Alto GUI and AWS console |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Decision tree by symptom, with the exact commands and what the output means |
 | [`worksheets/tunnel-worksheet.csv`](worksheets/tunnel-worksheet.csv) | Per-tunnel planning sheet (fill before configuring either side) |
-| [`scripts/`](scripts/) | Pre/post-change state capture for FortiGate and Palo Alto; AWS tunnel status (AWS CLI and PowerShell) |
-
+| [`scripts/fortigate-vpn-state.txt`](scripts/fortigate-vpn-state.txt), [`scripts/paloalto-vpn-state.txt`](scripts/paloalto-vpn-state.txt) | Pre/post-change state capture commands for FortiGate and Palo Alto |
+| [`scripts/aws-vpn-status.sh`](scripts/aws-vpn-status.sh), [`scripts/Get-AwsVpnStatus.ps1`](scripts/Get-AwsVpnStatus.ps1) | AWS tunnel status and BGP route counts (AWS CLI / PowerShell) |
 
 ---
 
@@ -108,6 +120,18 @@ grep -n -i "phase1-interface\|phase2-interface\|remote-gw\|src-subnet\|dst-subne
 
 ## 4. Deployment / configuration
 
+### Phase 0 — Capture state before the change
+1. Fill one row per tunnel in [`worksheets/tunnel-worksheet.csv`](worksheets/tunnel-worksheet.csv) (PSKs stay in the password vault).
+2. Run the read-only commands in [`scripts/fortigate-vpn-state.txt`](scripts/fortigate-vpn-state.txt) on each FortiGate and [`scripts/paloalto-vpn-state.txt`](scripts/paloalto-vpn-state.txt) on the Palo Alto, and save the output as the **pre-change** baseline.
+3. Record the current AWS tunnel state:
+   ```bash
+   AWS_PROFILE=prod AWS_REGION=us-east-1 ./scripts/aws-vpn-status.sh vpn-0123456789abcdef0
+   ```
+   or in PowerShell with [`Get-AwsVpnStatus.ps1`](scripts/Get-AwsVpnStatus.ps1) (AWS Tools for PowerShell).
+4. Take config backups of every firewall you'll touch.
+
+The GUI version of every phase below is in [`docs/step-by-step-gui.md`](docs/step-by-step-gui.md).
+
 ### Phase 1 — FortiGate ↔ Palo Alto
 1. **FortiGate:** create address objects/groups for local and remote subnets. Remote must include the HQ LANs **and the GlobalProtect pool**.
 2. **FortiGate:** create `phase1-interface` + `phase2-interface` (one phase2 per subnet pair, or use address groups). See [`fortigate-to-paloalto.conf`](configs/fortigate-to-paloalto.conf).
@@ -147,6 +171,8 @@ Repeat Phase 1 between the FortiGates. FortiGate-to-FortiGate is simpler: it can
 | 5 | AWS | SITE-B LAN | ✅ | from the instance |
 | 6 | Bring AWS tunnel 1 down | AWS still reachable | ✅ via tunnel 2 | disable phase1, watch BGP |
 | 7 | SITE-B → internet | Not via tunnel | ✅ | `traceroute 1.1.1.1` |
+
+After the tests, run the state commands again and save them as the **post-change** capture. If anything fails, use the decision tree in [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 FortiGate packet-level debugging:
 ```
@@ -195,15 +221,24 @@ show counter global filter delta yes packet-filter yes
 1. **Review both ends, always.** A tunnel is two configs. Search the far end for the peer IP before saying "ready".
 2. **List every source that must cross the tunnel**: LANs, VPN pools and cloud CIDRs. The VPN pool is the one people forget.
 3. **Never clone a tunnel object.** Clone the template, then generate new /30s and new keys.
-4. **Write the selector worksheet first**, then configure from it. The worksheet becomes the handover document.
+4. **Write the selector worksheet first**, then configure from it. The worksheet becomes the record of what was built.
 5. **Check for overlapping cloud paths** whenever a second site gets its own AWS tunnels.
 
 ---
 
-## 9. Handover checklist & references
-- [ ] Per-tunnel worksheet completed (PSKs in vault, not in the document)
-- [ ] Topology diagram updated
-- [ ] Test matrix results attached
-- [ ] Config backups (pre/post) stored
+## References
+**Palo Alto Networks**
+- [Proxy ID for IPSec VPN](https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/get-started-with-ipsec-vpn-site-to-site/site-to-site-vpn-overview/proxy-id-for-ipsec-vpn)
+- [Set up an IKE gateway](https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway)
+- [Set up an IPSec tunnel](https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-ipsec/set-up-an-ipsec-tunnel)
+- [Troubleshoot your IPSec VPN tunnel connection](https://docs.paloaltonetworks.com/content/techdocs/en_US/network-security/ipsec-vpn/administration/troubleshooting/test-vpn-connectivity.html)
 
-References: Palo Alto *Site-to-Site VPN with Proxy IDs*, Fortinet *IPsec VPN with Palo Alto*, AWS *Site-to-Site VPN customer gateway devices*.
+**Fortinet**
+- [IKEv2 IPsec site-to-site VPN to an AWS VPN gateway](https://docs.fortinet.com/document/fortigate/7.6.6/administration-guide/31670)
+- [Connecting a local FortiGate to an AWS VPC VPN](https://docs.fortinet.com/document/fortigate-public-cloud/7.6.0/aws-administration-guide/506140/connecting-a-local-fortigate-to-an-aws-vpc-vpn)
+
+**AWS**
+- [Customer gateway device requirements](https://docs.aws.amazon.com/vpn/latest/s2svpn/CGRequirements.html)
+- [Customer gateway options](https://docs.aws.amazon.com/vpn/latest/s2svpn/cgw-options.html)
+- [Static and dynamic routing in Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-static-dynamic.html)
+- [AWS re:Post: Site-to-Site VPN configuration guide for FortiGate](https://repost.aws/articles/ARuES8HfYFQMOyrW1ygrYLiw/aws-site-to-site-vpn-configuration-guide-for-fortigate-firewalls)
