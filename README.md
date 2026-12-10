@@ -3,6 +3,13 @@
 > **Use this when:** you're adding a FortiGate branch to an estate where HQ runs Palo Alto and workloads sit in AWS, and every site must reach every other site and the VPC.
 > **Platforms:** PAN-OS 10.x/11.x, FortiOS 7.x, AWS Site-to-Site VPN (VGW or TGW)  ·  **Effort:** 6–10 h per site  ·  **Risk:** Medium
 
+> [!NOTE]
+> **In plain words:** This connects three offices (one with a Palo Alto firewall, two with FortiGates) and an AWS cloud network, so every site can reach every other site and the cloud over encrypted tunnels, with routes shared automatically with AWS.
+>
+> **Who it helps:** Teams with a mix of firewall brands and workloads in AWS.  
+> **What you end up with:** Every site connected to every other site and to AWS, with routing that works.  
+> **Real-world size:** 6–10 hours per site.
+
 Config templates in this folder:
 - [`fortigate-to-paloalto.conf`](configs/fortigate-to-paloalto.conf): FortiGate side of the PAN tunnel
 - [`paloalto-to-fortigate.set`](configs/paloalto-to-fortigate.set): Palo Alto side, as `set` commands
