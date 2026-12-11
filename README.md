@@ -233,6 +233,15 @@ show counter global filter delta yes packet-filter yes
 
 ---
 
+## Symptoms and error messages this guide helps with
+
+If you searched for one of these, you're in the right place:
+
+- **AWS site-to-site VPN tunnel down with Palo Alto or FortiGate**: IKE parameters, inside tunnel addresses and BGP.
+- **Palo Alto proxy ID mismatch with AWS**: Proxy IDs for route-based vs policy-based peers.
+- **Both AWS VPN tunnels up but traffic uses only one**: BGP and routing preference.
+- **FortiGate IPsec to AWS Virtual Private Gateway configuration**: Step-by-step setup.
+
 ## References
 **Palo Alto Networks**
 - [Proxy ID for IPSec VPN](https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/get-started-with-ipsec-vpn-site-to-site/site-to-site-vpn-overview/proxy-id-for-ipsec-vpn)
